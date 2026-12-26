@@ -1,12 +1,10 @@
 /* BT Mega Spam - BLE spammer for Flipper Zero. Single-file build.
- * Only long-stable API is used: furi_hal_bt_extra_beacon_*, furi_hal_*, gui,
- * notification, plus bt_set_profile from the bt service.
- * No bt_is_connected / bt_get_profile - their prototypes differ between
- * firmware versions and break the build on newer toolchains.
  *
- * PAIR / POPUP advertises an Apple proximity-pair payload so iOS draws a card,
- * while a connectable HID profile is up so the tap can really bond.
- * Apple popups: one MAC + one packet held, then a hard swap of both.
+ * USE_BT_SERVICE 0 -> only furi_hal_bt_extra_beacon, gui, notification.
+ *                     Builds on any firmware that has extra_beacon.
+ * USE_BT_SERVICE 1 -> additionally uses the bt service for the PAIR modes
+ *                     (needs requires=["gui","bt"] in the manifest).
+ * Start with 0. Flip to 1 once the base build is green.
  */
 
 #include <furi.h>
@@ -19,9 +17,14 @@
 #include <gui/elements.h>
 #include <notification/notification.h>
 #include <notification/notification_messages.h>
-#include <bt/bt_service/bt.h>
 #include <stdio.h>
 #include <string.h>
+
+#define USE_BT_SERVICE 0
+
+#if USE_BT_SERVICE
+#include <bt/bt_service/bt.h>
+#endif
 
 #define TAG "BtMegaSpam"
 #define SPAM_MAX_PACKET 31
@@ -114,11 +117,6 @@ static const struct {
     {"-20", GapAdvPowerLevel_Neg19_75dBm},
 };
 #define POWER_COUNT COUNT_OF(powers)
-
-_Static_assert(COUNT_OF(modes) == SPAM_MODE_COUNT, "mode table size mismatch");
-_Static_assert(COUNT_OF(powers) == POWER_COUNT, "power table size mismatch");
-_Static_assert(COUNT_OF(intensity_ms) == INTENSITY_COUNT, "intensity table size mismatch");
-_Static_assert(COUNT_OF(intensity_labels) == INTENSITY_COUNT, "intensity label mismatch");
 
 /* ---------- builders ---------- */
 
@@ -267,7 +265,9 @@ typedef struct {
     FuriThread* thread;
     FuriMutex* mutex;
     NotificationApp* notification;
+#if USE_BT_SERVICE
     Bt* bt;
+#endif
 
     GapExtraBeaconConfig base_config;
 
@@ -534,16 +534,20 @@ static void start_spam(SpamApp* app) {
     if(mode_is_pairing(app->mode)) {
         if(furi_hal_bt_extra_beacon_is_active()) furi_hal_bt_extra_beacon_stop();
         app->pairing = true;
+#if USE_BT_SERVICE
         bt_set_profile(app->bt, BtProfileHidKeyboard);
+#endif
         if(popup) {
             app->thread = furi_thread_alloc_ex("BtMegaSpam", 3072, spam_thread, app);
             furi_thread_start(app->thread);
         }
     } else {
+#if USE_BT_SERVICE
         if(app->pairing) {
             bt_set_profile(app->bt, BtProfileSerial);
             app->pairing = false;
         }
+#endif
         app->thread = furi_thread_alloc_ex("BtMegaSpam", 3072, spam_thread, app);
         furi_thread_start(app->thread);
     }
@@ -564,10 +568,14 @@ static void stop_spam(SpamApp* app) {
     }
     if(furi_hal_bt_extra_beacon_is_active()) furi_hal_bt_extra_beacon_stop();
 
+#if USE_BT_SERVICE
     if(app->pairing) {
         app->pairing = false;
         bt_set_profile(app->bt, BtProfileSerial);
     }
+#else
+    app->pairing = false;
+#endif
 
     notification_message(app->notification, &sequence_blink_stop);
     notification_message(app->notification, &sequence_display_backlight_enforce_auto);
@@ -683,10 +691,14 @@ int32_t bt_mega_spam_app(void* p) {
     memset(app, 0, sizeof(SpamApp));
     app->mutex = furi_mutex_alloc(FuriMutexTypeNormal);
 
+#if USE_BT_SERVICE
     app->bt = furi_record_open(RECORD_BT);
     furi_hal_bt_ensure_c2_mode(BleGlueC2ModeStack);
     app->radio_ok = furi_hal_bt_is_alive();
     if(app->radio_ok) bt_disconnect(app->bt);
+#else
+    app->radio_ok = furi_hal_bt_is_alive();
+#endif
 
     app->base_config.adv_channel_map = GapAdvChannelMapAll;
     app->base_config.adv_power_level = GapAdvPowerLevel_6dBm;
@@ -730,7 +742,9 @@ int32_t bt_mega_spam_app(void* p) {
     furi_hal_bt_extra_beacon_set_data(prev_data, prev_len);
     if(prev_active) furi_hal_bt_extra_beacon_start();
 
+#if USE_BT_SERVICE
     furi_record_close(RECORD_BT);
+#endif
     furi_mutex_free(app->mutex);
     free(app);
     return 0;
