@@ -7,6 +7,6 @@ App(
     stack_size=3 * 1024,
     fap_version="1.0",
     fap_category="Bluetooth",
-    fap_description="20-mode BLE spam, max TX power, random MAC",
-    requires=["gui", "bt"],
+    fap_description="BLE spam, max TX power, random MAC",
+    requires=["gui"],
 )
