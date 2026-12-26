@@ -1,0 +1,14 @@
+App(
+    appid="bt_mega_spam",
+    name="BT Mega Spam",
+    apptype=FlipperAppType.EXTERNAL,
+    entry_point="bt_mega_spam_app",
+    sources=["bt_mega_spam.c"],
+    stack_size=3 * 1024,
+    fap_version="1.0",
+    fap_category="Bluetooth",
+    fap_description="20-mode BLE spam, max TX power, random MAC",
+    api_version_major=1,
+    api_version_minor=0,
+    requires=["gui", "bt"],
+)
