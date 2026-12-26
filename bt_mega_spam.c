@@ -1,12 +1,12 @@
 /* BT Mega Spam - BLE spammer for Flipper Zero. Single-file build.
- * Official furi_hal_bt_extra_beacon API + bt service profile switching.
+ * Only long-stable API is used: furi_hal_bt_extra_beacon_*, furi_hal_*, gui,
+ * notification, plus bt_set_profile from the bt service.
+ * No bt_is_connected / bt_get_profile - their prototypes differ between
+ * firmware versions and break the build on newer toolchains.
  *
- * PAIR / POPUP: advertises an Apple proximity-pair payload (iOS draws the
- * card) while a connectable HID profile is up, so tapping the card can
- * actually complete a bond. Once connected the beacon pauses to free radio.
- *
+ * PAIR / POPUP advertises an Apple proximity-pair payload so iOS draws a card,
+ * while a connectable HID profile is up so the tap can really bond.
  * Apple popups: one MAC + one packet held, then a hard swap of both.
- * Non-Apple: fresh MAC on every packet. Address is valid static random.
  */
 
 #include <furi.h>
@@ -298,7 +298,7 @@ static void draw_text_fit(
         canvas_draw_str(canvas, x, y, str);
         return;
     }
-    char buf[24];
+    char buf[20];
     size_t len = strlen(str);
     if(len > sizeof(buf) - 1) len = sizeof(buf) - 1;
     memcpy(buf, str, len);
@@ -361,7 +361,6 @@ static void draw_callback(Canvas* canvas, void* ctx) {
     if(power >= POWER_COUNT) power = 0;
 
     bool popup = modes[mode].kind == ModeKindPairPopup;
-    bool conn = pairing && bt_is_connected(app->bt);
 
     canvas_set_color(canvas, ColorWhite);
     canvas_draw_box(canvas, 0, 0, 128, 64);
@@ -378,17 +377,15 @@ static void draw_callback(Canvas* canvas, void* ctx) {
         canvas_draw_rframe(canvas, 4, 16, 120, 22, 3);
         canvas_set_font(canvas, FontPrimary);
         canvas_draw_str_aligned(
-            canvas, 64, 28, AlignCenter, AlignCenter, conn ? "PAIRED" : "PAIRABLE");
+            canvas, 64, 28, AlignCenter, AlignCenter, running ? "PAIRABLE" : "PAIR MODE");
         canvas_set_font(canvas, FontSecondary);
-        if(conn) {
-            canvas_draw_str_aligned(canvas, 64, 35, AlignCenter, AlignCenter, "connected");
-        } else if(popup) {
-            canvas_draw_str_aligned(
-                canvas, 64, 35, AlignCenter, AlignCenter, "tap the card on the phone");
-        } else {
-            canvas_draw_str_aligned(
-                canvas, 64, 35, AlignCenter, AlignCenter, "BT settings > Flipper Zero");
-        }
+        canvas_draw_str_aligned(
+            canvas,
+            64,
+            35,
+            AlignCenter,
+            AlignCenter,
+            popup ? "tap the card on the phone" : "BT settings > Flipper Zero");
         draw_text_fit(
             canvas,
             4,
@@ -419,7 +416,7 @@ static void draw_callback(Canvas* canvas, void* ctx) {
 
         canvas_draw_line(canvas, 3, 38, 125, 38);
 
-        char line[40];
+        char line[36];
         if(!radio_ok) {
             snprintf(line, sizeof(line), "BT OFF - enable in settings");
         } else {
@@ -472,14 +469,6 @@ static int32_t spam_thread(void* ctx) {
     uint32_t fails = 0;
 
     while(app->running) {
-        /* bonded: drop the beacon so the link keeps the radio */
-        if(app->pairing && bt_is_connected(app->bt)) {
-            if(furi_hal_bt_extra_beacon_is_active()) furi_hal_bt_extra_beacon_stop();
-            built = false;
-            furi_thread_flags_wait(1, FuriFlagWaitAny, 200);
-            continue;
-        }
-
         uint8_t intensity = app->intensity;
         if(intensity >= INTENSITY_COUNT) intensity = 0;
         uint16_t window = intensity_ms[intensity];
@@ -538,17 +527,16 @@ static void start_spam(SpamApp* app) {
 
     app->sent = 0;
     app->start_tick = furi_get_tick();
+    app->running = true;
 
     bool popup = modes[app->mode].kind == ModeKindPairPopup;
 
     if(mode_is_pairing(app->mode)) {
         if(furi_hal_bt_extra_beacon_is_active()) furi_hal_bt_extra_beacon_stop();
         app->pairing = true;
-        app->running = true;
-        /* connectable profile so the card tap can actually bond */
         bt_set_profile(app->bt, BtProfileHidKeyboard);
         if(popup) {
-            app->thread = furi_thread_alloc_ex("BtMegaSpam", 4096, spam_thread, app);
+            app->thread = furi_thread_alloc_ex("BtMegaSpam", 3072, spam_thread, app);
             furi_thread_start(app->thread);
         }
     } else {
@@ -556,8 +544,7 @@ static void start_spam(SpamApp* app) {
             bt_set_profile(app->bt, BtProfileSerial);
             app->pairing = false;
         }
-        app->running = true;
-        app->thread = furi_thread_alloc_ex("BtMegaSpam", 4096, spam_thread, app);
+        app->thread = furi_thread_alloc_ex("BtMegaSpam", 3072, spam_thread, app);
         furi_thread_start(app->thread);
     }
 
