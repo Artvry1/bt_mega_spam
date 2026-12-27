@@ -507,22 +507,6 @@ static uint8_t payload_build(uint8_t mode_index, uint8_t* out) {
     }
 }
 
-static bool mode_is_continuity(uint8_t mode_index) {
-    switch(modes[mode_index].kind) {
-    case ModeProximityPair:
-    case ModeNearbyAction:
-    case ModeComboVisionPro:
-    case ModeAirDrop:
-    case ModeHandoff:
-    case ModeAirplayTarget:
-    case ModeTethering:
-    case ModeCustomCrash:
-        return true;
-    default:
-        return false;
-    }
-}
-
 /* ---------- state ---------- */
 
 typedef struct {
