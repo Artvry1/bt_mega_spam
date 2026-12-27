@@ -287,11 +287,12 @@ static uint8_t build_airtag(uint8_t status, uint8_t* out) {
     out[i++] = status;
     memcpy(&out[i], key, 16);
     i += 16;
-    /* Rotating payload tail */
-    uint8_t tail[14];
+    /* Rotating payload tail - fill remaining bytes up to 31 */
+    uint8_t tail[8];
     furi_hal_random_fill_buf(tail, sizeof(tail));
     memcpy(&out[i], tail, sizeof(tail));
-    return 31;
+    i += 8;
+    return i;
 }
 
 /* Magic Keyboard / Mouse / Trackpad - HID over BR/EDR proximity */
