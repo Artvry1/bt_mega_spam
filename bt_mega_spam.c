@@ -714,9 +714,10 @@ static int32_t spam_thread(void* ctx) {
         if(power >= POWER_COUNT)    power = 0;
 
         cfg.adv_power_level     = powers[power].level;
+        uint32_t max_ms = (uint32_t)gap + ((uint32_t)gap >> 1); /* gap * 1.5 */
+        if(max_ms > 65535) max_ms = 65535;
         cfg.min_adv_interval_ms = gap;
-        cfg.max_adv_interval_ms = (uint16_t)(gap * 1.5);
-        if(cfg.max_adv_interval_ms > 65535) cfg.max_adv_interval_ms = 65535;
+        cfg.max_adv_interval_ms = (uint16_t)max_ms;
 
         uint32_t now = furi_get_tick();
 
