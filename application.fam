@@ -5,8 +5,8 @@ App(
     entry_point="bt_mega_spam_app",
     sources=["bt_mega_spam.c"],
     stack_size=4 * 1024,
-    fap_version="3.0",
+    fap_version="4.0",
     fap_category="Bluetooth",
-    fap_description="BLE multi-target spam v3: real Apple Continuity packets. Vision Pro, HomePod, Transfer Number, AirDrop, Handoff, AirPlay, Tethering, iOS 17 Crash, ProximityPair, NearbyAction. 50 modes, MAC lock for max range, no ESP32 needed.",
+    fap_description="BLE spam v4: fixed crash on high speed, Vision Pro combo (PP model + NA action), MAC locked for range, 52 modes. Real Apple Continuity wire formats.",
     requires=["gui"],
 )
