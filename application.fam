@@ -4,9 +4,9 @@ App(
     apptype=FlipperAppType.EXTERNAL,
     entry_point="bt_mega_spam_app",
     sources=["bt_mega_spam.c"],
-    stack_size=3 * 1024,
-    fap_version="1.0",
+    stack_size=4 * 1024,
+    fap_version="2.1",
     fap_category="Bluetooth",
-    fap_description="BLE spam, max TX power, random MAC",
+    fap_description="BLE multi-target spam: AirPods, Vision Pro, HomePod, Apple TV, AirTag, keyboards, CarPlay, number transfer popups. 48 modes, 6 intensity levels, max TX power, random MAC.",
     requires=["gui"],
 )
