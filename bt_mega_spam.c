@@ -275,24 +275,22 @@ static uint8_t build_apple_tv(uint8_t subtype, uint8_t trail, uint8_t* out) {
 
 /* AirTag - FindMy network packet */
 static uint8_t build_airtag(uint8_t status, uint8_t* out) {
-    /* AirTag type 0x12 FindMy */
-    uint8_t pkt[31];
     uint8_t key[16];
     furi_hal_random_fill_buf(key, 16);
     uint8_t i = 0;
-    pkt[i++] = 0x1E; /* len 30 */
-    pkt[i++] = 0xFF; /* manufacturer specific */
-    pkt[i++] = 0x4C; /* Apple */
-    pkt[i++] = 0x00;
-    pkt[i++] = 0x12; /* subtype FindMy */
-    pkt[i++] = 0x12; /* AirTag */
-    pkt[i++] = status;
-    memcpy(&pkt[i], key, 16);
+    out[i++] = 0x1E; /* len 30 */
+    out[i++] = 0xFF; /* manufacturer specific */
+    out[i++] = 0x4C; /* Apple */
+    out[i++] = 0x00;
+    out[i++] = 0x12; /* subtype FindMy */
+    out[i++] = 0x12; /* AirTag */
+    out[i++] = status;
+    memcpy(&out[i], key, 16);
     i += 16;
     /* Rotating payload tail */
     uint8_t tail[14];
     furi_hal_random_fill_buf(tail, sizeof(tail));
-    memcpy(&pkt[i], tail, sizeof(tail));
+    memcpy(&out[i], tail, sizeof(tail));
     return 31;
 }
 
