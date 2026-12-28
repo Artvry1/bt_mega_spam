@@ -5,8 +5,8 @@ App(
     entry_point="bt_mega_spam_app",
     sources=["bt_mega_spam.c"],
     stack_size=4 * 1024,
-    fap_version="4.0",
+    fap_version="4.1",
     fap_category="Bluetooth",
-    fap_description="BLE spam v4: fixed crash on high speed, Vision Pro combo (PP model + NA action), MAC locked for range, 52 modes. Real Apple Continuity wire formats.",
+    fap_description="BLE spam v4.1: no crash on high speed, Vision Pro flags 0xC1, HomePod flags 0xC1, MAC rotates every hold cycle for repeat popups. 52 modes, 6 speeds (8-200ms), max TX power.",
     requires=["gui"],
 )
